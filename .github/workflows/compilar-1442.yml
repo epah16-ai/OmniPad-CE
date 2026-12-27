@@ -1,0 +1,28 @@
+name: Compilar 14.42
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ferramentas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18 make
+          sudo ln -sf /usr/bin/clang-18 /usr/local/bin/clang
+          sudo ln -sf /usr/bin/clang++-18 /usr/local/bin/clang++
+          sudo ln -sf /usr/bin/ld.lld-18 /usr/local/bin/ld.lld
+          sudo ln -sf /usr/bin/llvm-config-18 /usr/local/bin/llvm-config
+      - name: SDK com 14.42
+        run: |
+          git clone https://github.com/ps5-payload-dev/sdk.git "$HOME/sdk-src"
+          git -C "$HOME/sdk-src" checkout dfcd88c
+          make -C "$HOME/sdk-src" DESTDIR="$HOME/sdk" install
+      - name: Compilar
+        run: |
+          rm -rf build dist
+          PS5_PAYLOAD_SDK="$HOME/sdk" make
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OmniPad-CE-14.42
+          path: dist/OmniPad-CE.elf
